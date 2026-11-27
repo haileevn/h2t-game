@@ -1,0 +1,42 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {artworkURL,artworkPlan,fetchPNG} from './smart-artwork.js';
+const item={fileName:'Contra.nes',size:10,thumb:'t:Contra (USA)'},game={id:1,filename:'Contra.nes',name:'Contra',system:'NES',bytes:10};
+test('fixed source and escaped filename',()=>{assert.match(artworkURL('t:A/B & C','box'),/Named_Boxarts\/A_B%20_%20C.png$/);assert.equal(artworkURL('https://evil.test','box'),null);assert.equal(artworkURL('t:Contra','bad'),null)});
+test('plan only matched games, preserve cover',()=>{assert.equal(artworkPlan([item],[game],'title')[0].status,'candidate');assert.equal(artworkPlan([item],[{...game,art_title:'old.png'}],'title')[0].status,'existing');assert.equal(artworkPlan([item],[{...game,bytes:11}],'title').length,0)});
+test('conflicting thumbnail candidates rejected',()=>assert.equal(artworkPlan([item,{...item,thumb:'t:Different'}],[game],'box')[0].status,'ambiguous'));
+test('reject HTML and large files',async()=>{await assert.rejects(fetchPNG('x',async()=>new Response('<html>bad</html>')));await assert.rejects(fetchPNG('x',async()=>new Response('x',{headers:{'content-length':'9999999'}})));await assert.rejects(fetchPNG('https://raw.githubusercontent.com/libretro-thumbnails/repo/master/Named_Boxarts/a.png',async()=>new Response('../secret.png')))});
+test('thumbnail symlink resolves to a file in the same folder',async()=>{const b=Buffer.alloc(24);Buffer.from([137,80,78,71,13,10,26,10]).copy(b);b.writeUInt32BE(13,8);b.write('IHDR',12);b.writeUInt32BE(64,16);b.writeUInt32BE(64,20);const seen=[];const bytes=await fetchPNG('https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Nintendo_Entertainment_System/master/Named_Boxarts/AV%20Soccer%20(Japan)%20(En).png',async url=>{seen.push(url);return new Response(seen.length===1?'AV Soccer (Japan) (Unl).png':b)});assert.equal(bytes.length,24);assert.match(seen[1],/AV%20Soccer%20\(Japan\)%20\(Unl\)\.png$/)});
+
+test("cover does not block screenshot or title",()=>{for(const kind of ["snap","title"])assert.equal(artworkPlan([item],[{...game,cover:"old.png"}],kind)[0].status,"candidate")});
+test("existing screenshot does not block cover",()=>assert.equal(artworkPlan([item],[{...game,art_snap:"old.png"}],"box")[0].status,"candidate"));
+import {gameArtworkPlan,saveMissingArtwork,pickThumbnailName,parseThumbnailTree,artworkNameURL} from './smart-artwork.js';
+import {mkdtemp,readdir,rm} from 'node:fs/promises';import {tmpdir} from 'node:os';import path from 'node:path';
+test('per-game candidates preserve existing artwork and require manual title for other systems',()=>{assert.equal(gameArtworkPlan({...game,cover:'old'},[item])[0].status,'existing');assert.equal(gameArtworkPlan({...game,system:'PS1'},[item])[0].status,'unmatched');assert.match(gameArtworkPlan({...game,system:'PS1'},[], 'Tekken 3 (USA)')[0].url,/Sony_-_PlayStation\/master\/Named_Boxarts\/Tekken%203/);assert.equal(gameArtworkPlan(game,[item,item])[0].status,'ambiguous')});
+test('artwork import writes actual bytes and removes losing candidate on concurrent update',async()=>{const dir=await mkdtemp(path.join(tmpdir(),'art-'));try{const b=Buffer.alloc(24);Buffer.from([137,80,78,71,13,10,26,10]).copy(b);b.writeUInt32BE(13,8);b.write('IHDR',12);b.writeUInt32BE(64,16);b.writeUInt32BE(64,20);let count=0;const results=await saveMissingArtwork({db:{query:async()=>({rowCount:++count===1?1:0})},dir,id:1,rows:gameArtworkPlan(game,[item]),fetcher:async()=>new Response(b)});assert.equal(results[0].status,'saved');assert.equal(results[1].status,'skipped');assert.equal((await readdir(dir)).length,1)}finally{await rm(dir,{recursive:true,force:true})}});
+const nes=['Contra (USA)','Contra Force (USA)','Contra (Japan)','Kart Fighter (199x)(-)(AS)[p]','Kart Fighter (199x)(-)(AS)[p][tr en DvD Translations][v1.00]','Kirby\'s Adventure (USA)','Kirby\'s Adventure (Europe)','6 in 1 (199x)(Game Star)(AS)[p][GK-L01A]','6 in 1 (199x)(Game Star)(AS)[p][SuperGK-L02A]','Maxi 15 (USA) (Unl)','Maxi 15 (1992)(HES)(AU)[p]','Maxi 15 (1992)(HES)(AU)[h][p][menu only]','1943 (Japan)','1943 - The Battle of Midway (USA)','King of Fighters \'96, The (199x)(-)(AS)[p]','Mortal Kombat III (199x)(-)(AS)[p]','Mortal Kombat III Special (199x)(-)(AS)[p]','Little Red Hood (Europe)','Little Red Hood - Xiao Hong Mao (1989)(Sachen)(TW)[p]','Arctic Adventure - Penguin & Seal (19xx)(HES)(AU)[p]','Chiller (USA)','Chiller (Australia) (HES) (Unl)','Aladdin (Europe)','Aladdin (1995)(-)(AS)[p]','Mighty Morphin Power Rangers (1999)(-)(AS)[p][Power Rangers 2]'];
+test('libretro names resolve GoodNES filenames without crossing into another game',()=>{
+ assert.equal(pickThumbnailName('Contra (U) [!]',nes),'Contra (USA)');
+ assert.equal(pickThumbnailName('Contra',nes),'Contra (USA)');
+ assert.equal(pickThumbnailName('Kart Fighter',nes),'Kart Fighter (199x)(-)(AS)[p]');
+ assert.equal(pickThumbnailName("Kirby's Adventure (CF)",nes),"Kirby's Adventure (USA)");
+ assert.equal(pickThumbnailName('6-in-1 (Game Star - GK-L01A)',nes),'6 in 1 (199x)(Game Star)(AS)[p][GK-L01A]');
+ assert.equal(pickThumbnailName('Maxi 15 (A) [!]',nes),'Maxi 15 (1992)(HES)(AU)[p]');
+ assert.equal(pickThumbnailName('1943 (U)',nes),'1943 - The Battle of Midway (USA)');
+ assert.equal(pickThumbnailName('King of Fighters 96',nes),"King of Fighters '96, The (199x)(-)(AS)[p]");
+ assert.equal(pickThumbnailName('Mortal Kombat 3 - Special 56 Peoples',nes),'Mortal Kombat III Special (199x)(-)(AS)[p]');
+ assert.equal(pickThumbnailName('Little Red Hood (Xiao Hong Mao) (Joy Van)',nes),'Little Red Hood - Xiao Hong Mao (1989)(Sachen)(TW)[p]');
+ assert.equal(pickThumbnailName('Penguin & Seal, The (HES)',nes),'Arctic Adventure - Penguin & Seal (19xx)(HES)(AU)[p]');
+ assert.equal(pickThumbnailName('Chiller (HES)',nes),'Chiller (Australia) (HES) (Unl)');
+ assert.equal(pickThumbnailName('Aladdin (Unl)',nes),'Aladdin (1995)(-)(AS)[p]');
+ assert.equal(pickThumbnailName('Power Rangers 2',nes),'Mighty Morphin Power Rangers (1999)(-)(AS)[p][Power Rangers 2]');
+ assert.equal(pickThumbnailName('100-in-1 Contra Function 16',nes),null);
+ assert.equal(pickThumbnailName('3-in-1 (E)',['3 in 1 (2001)(WebSoft Productions)(PD)']),null);
+});
+test('indexed artwork plan uses the resolved libretro filename',()=>{
+ const names={box:nes,title:nes,snap:nes};
+ const plan=gameArtworkPlan({...game,bytes:1},[],'Contra',names);
+ assert.match(plan[0].url,/Named_Boxarts\/Contra%20\(USA\)\.png$/);
+ assert.equal(gameArtworkPlan({...game,bytes:1},[],'100-in-1 Contra Function 16',names)[0].status,'unmatched');
+ assert.equal(artworkNameURL('Nintendo_-_Nintendo_Entertainment_System','box','Kart Fighter (199x)(-)(AS)[p]').includes('%5Bp%5D'),true);
+ assert.equal(parseThumbnailTree({truncated:true,tree:[]}),null);
+ assert.equal(parseThumbnailTree({tree:[{path:'Named_Boxarts/../x.png'}]}),null);
+});

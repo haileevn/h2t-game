@@ -1,0 +1,10 @@
+import './graphics.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';
+const g=globalThis.H2TGraphics;
+test('default',()=>assert.deepEqual(g.normalize(),{preset:'smooth',brightness:100}));
+test('invalid preset',()=>assert.equal(g.normalize({preset:'bad'}).preset,'smooth'));
+test('brightness bounds',()=>{assert.equal(g.normalize({brightness:200}).brightness,130);assert.equal(g.normalize({brightness:0}).brightness,70)});
+test('invalid brightness',()=>assert.equal(g.normalize({brightness:'100'}).brightness,100));
+test('pixel',()=>assert.match(g.css({preset:'pixel'}),/image-rendering:pixelated/));
+test('crt',()=>assert.match(g.css({preset:'crt'}),/rgba\(0,0,0,0.18\)/));
+test('vivid',()=>assert.match(g.css({preset:'vivid'}),/saturate\(1.18\)/));

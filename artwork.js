@@ -1,0 +1,3 @@
+// Match artwork locally; never guess when multiple games share a title.
+export function artKey(name){return String(name).replace(/\.(png|jpe?g|webp|nes|sfc|smc|gba|gbc?|n64|z64|v64|nds|md|gen|bin|chd|pbp|iso|zip)$/i,'').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()}
+export function matchArtwork(file,games){const parts=(file.webkitRelativePath||file.name).split('/');const name=artKey(parts.pop());if(!name)return [];const systems=new Set(games.map(g=>artKey(g.system)));const scope=parts.map(artKey).filter(p=>systems.has(p)).pop();const pool=games.filter(g=>!scope||artKey(g.system)===scope);const exact=pool.filter(g=>artKey(g.filename)===name);return [...new Set([...exact,...pool.filter(g=>artKey(g.name)===name)])]}

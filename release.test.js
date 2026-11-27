@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,existsSync} from 'node:fs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+test('all HTML scripts and styles are included in static routes and Docker COPY',()=>{const html=read('index.html'),server=read('server.js'),docker=read('Dockerfile');for(const [,asset] of html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css|webmanifest|png))"/g)){assert.ok(existsSync(new URL(asset,import.meta.url)),asset);assert.ok(server.includes("'"+asset+"'"),asset+' route');assert.ok(docker.includes(asset),asset+' Docker')}});
+test('PWA shell assets exist and are served',()=>{const sw=read('sw.js'),server=read('server.js');for(const [,asset] of sw.matchAll(/'\.\/([\w.-]+)'/g)){assert.ok(existsSync(new URL(asset,import.meta.url)),asset);assert.ok(server.includes("'"+asset+"'"),asset)}});
+test('release version and cache namespace',()=>{assert.equal(JSON.parse(read('package.json')).version,'5.0.0-rc.58');assert.match(read('sw.js'),/h2t-shell-v50rc58/)});

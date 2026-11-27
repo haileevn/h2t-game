@@ -1,0 +1,1 @@
+(()=>{const b=button('🧪 Test NES',async()=>{try{const r=await fetch('/diagnostic.nes');if(!r.ok)throw Error('Không tải được ROM kiểm thử');const file=new File([await r.blob()],'H2T Diagnostic.nes');await launch({id:'diagnostic-nes',name:'H2T NES Diagnostic',system:'NES',file});}catch(e){$('status').textContent=e.message}});document.getElementById('utilityNav').append(b)})();

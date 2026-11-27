@@ -1,0 +1,51 @@
+services:
+  arcade:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${ARCADE_PORT:-8091}:8080"
+    environment:
+      DATABASE_URL: postgresql://retro:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/retro
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      NETPLAY_ICE_URLS: ${NETPLAY_ICE_URLS:-}
+      NETPLAY_TURN_USER: ${NETPLAY_TURN_USER:-}
+      NETPLAY_TURN_PASSWORD: ${NETPLAY_TURN_PASSWORD:-}
+      REMOTE_PLAY_ENABLED: ${REMOTE_PLAY_ENABLED:-true}
+      RELEASE_PROFILE: ${RELEASE_PROFILE:-standard}
+      ENGINE_MODE: ${ENGINE_MODE:-auto}
+      ENGINE_VERSION: ${ENGINE_VERSION:-unverified}
+      ENGINE_DIR: /engine/data
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-0}
+      CMS_BACKUP_REQUESTS: ${CMS_BACKUP_REQUESTS:-false}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+    volumes:
+      - roms:/data
+      - ./rom-import:/rom-import:ro
+      - ./engine-data:/engine/data:ro
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:8080/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: retro
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      POSTGRES_DB: retro
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U retro -d retro']
+      interval: 5s
+      timeout: 5s
+      retries: 15
+volumes:
+  roms:
+  postgres:

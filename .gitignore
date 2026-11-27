@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+backups/
+engine-data/*
+!engine-data/.gitkeep
+rom-import/*
+!rom-import/.gitkeep
+romneogeo/
+engine-data.backup-*/
+.engine-stage-*/
+.DS_Store
+
+diagnostics/

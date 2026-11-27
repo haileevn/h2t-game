@@ -1,0 +1,7 @@
+export function bulkInput(body){const {ids,published}=body||{};if(!Array.isArray(ids)||!ids.length||ids.length>100||!ids.every(x=>Number.isSafeInteger(x)&&x>0&&x<=2147483647)||typeof published!=='boolean')throw Error('Chọn 1–100 game và trạng thái hợp lệ');return {ids:[...new Set(ids)],published}}
+export async function installAdminLibrary(app,{db,admin,wrap}){
+ await db.query('ALTER TABLE games ADD COLUMN IF NOT EXISTS featured boolean NOT NULL DEFAULT false');
+ app.patch('/api/admin/library/publish',admin,wrap(async(req,res)=>{let b;try{b=bulkInput(req.body)}catch(e){return res.status(400).json({error:e.message})}const r=await db.query('UPDATE games SET published=$1 WHERE id=ANY($2::int[]) RETURNING id',[b.published,b.ids]);res.json({updated:r.rows.map(g=>g.id)})}));
+ app.patch('/api/admin/library/:id/featured',admin,wrap(async(req,res)=>{if(typeof req.body?.featured!=='boolean'||!/^\d+$/.test(req.params.id))return res.sendStatus(400);const r=await db.query('UPDATE games SET featured=$1 WHERE id=$2 AND (published OR NOT $1) RETURNING id',[req.body.featured,req.params.id]);res.sendStatus(r.rowCount?204:409)}));
+ app.get('/api/admin/library',admin,wrap(async(req,res)=>{res.set('Cache-Control','no-store').json((await db.query('SELECT id,name,system,filename,bytes,published,plays,featured,(cover IS NOT NULL) AS has_cover,(art_snap IS NOT NULL) AS has_snap,(art_title IS NOT NULL) AS has_title,(art_background IS NOT NULL) AS has_background,(SELECT count(*) FROM rom_versions v WHERE v.game_id=games.id) AS versions FROM games ORDER BY id DESC')).rows)}));
+}

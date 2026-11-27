@@ -1,0 +1,5 @@
+# RC19 — ROM replacement
+
+The user-supplied Contra.nes is in rom-import/Contra.nes. In Admin → Admin, choose Nhập Contra có sẵn. Check the publication checkbox only if authorized to distribute the ROM. Existing duplicate hashes are not imported again; publish an existing entry manually if needed. The import folder is mounted read-only; ROM bytes are copied into the persistent data volume. Never commit or distribute this ROM without permission.
+
+Use search by game, system or filename, then Thay ROM to select a replacement. The existing game ID, metadata, artwork, publication and play count are retained. The server validates the extension against the existing system and checks NES headers; other systems have extension/size checks only. Duplicate hashes are rejected. The existing ROM is removed only after a successful database commit. Back up before replacing; older save states are not migrated and may not work with the new ROM hash. Stop active games before replacing ROMs. Tests use simulated database transactions; real PostgreSQL and browser testing remain pending.

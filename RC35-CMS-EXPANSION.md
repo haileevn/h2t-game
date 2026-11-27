@@ -1,0 +1,6 @@
+# RC35 CMS expansion (partial)
+- Theme controls: background, panel, text, border, radius, navigation motion; scoped CSS, preview before save. Existing config accepted.
+- Homepage: native drag/drop on section rows, keyboard/button ordering remains; add text, image, divider blocks before existing sections, maximum 20. No arbitrary HTML/JS. Media references validated and protected from deletion. Not a freeform canvas or multi-page builder.
+- Media: assign PNG to game cover/title/snap/background using a transactional copy to existing artwork storage. Copies are intentionally independent of media deletion. No bulk migration of old artwork.
+- Scheduled host backup: scripts/scheduled-backup.sh invokes existing consistent backup with a lock. Schedule using host cron or launchd; stops arcade temporarily. No web-triggered full backup or custom RBAC in this release. Do not mount Docker socket into web app. Stale lock after kill -9 must be checked manually.
+- Browser/Docker/PostgreSQL unavailable in build environment. Run existing acceptance on a test deployment and verify preview, block ordering, media assignment and backup/restore before production. Back up before updating; retain .env and volumes.

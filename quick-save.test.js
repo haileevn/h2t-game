@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {adapter,stateBytes,stateKey} from './quick-save.js';
+test('adapter absent safely',()=>assert.equal(adapter({}),null));
+test('copies only view bytes',()=>assert.deepEqual([...stateBytes(new Uint8Array([1,2,3]).subarray(1))],[2,3]));
+test('rejects invalid and empty state',()=>{assert.throws(()=>stateBytes([]));assert.throws(()=>stateBytes(new Uint8Array(0)))});
+test('key separates core and engine',()=>{const h='a'.repeat(64);assert.notEqual(stateKey(h,'nes','1'),stateKey(h,'nes','2'));assert.throws(()=>stateKey('bad','nes','1'))});
+test('mock core roundtrip',async()=>{let restored;const a=adapter({EJS_emulator:{gameManager:{getState:()=>new Uint8Array([1,2]),loadState:b=>{restored=b}}}});await a.restore(await a.capture());assert.deepEqual([...restored],[1,2])});
+import {slotKey,pngPreview} from './quick-save.js';
+test('five slots preserve legacy slot one',()=>{assert.equal(slotKey('old',1),'old');assert.equal(new Set([1,2,3,4,5].map(n=>slotKey('old',n))).size,5);assert.throws(()=>slotKey('old',6))});
+test('unsupported core is rejected',()=>assert.equal(adapter({EJS_emulator:{gameManager:{supportsStates:()=>false,getState(){},loadState(){}}}}),null));
+test('preview checks PNG signature',()=>{assert.equal(pngPreview(new Uint8Array([1,2])),null);assert.ok(pngPreview(new Uint8Array([137,80,78,71,13,10,26,10])))});
+test('preview failure does not prevent state capture',async()=>{const a=adapter({EJS_emulator:{gameManager:{getState:()=>new Uint8Array([1]),loadState(){},screenshot(){throw Error('no screenshot')}}}});assert.equal(await a.preview(),null);assert.deepEqual([...await a.capture()],[1])});

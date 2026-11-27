@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {localOrigin,waitReady} from './scripts/runtime-check.mjs';
+test('runtime checker accepts only local origins without credentials',()=>{assert.equal(localOrigin('http://localhost:8080'),'http://localhost:8080');for(const u of ['https://example.com','http://user:pass@localhost:8080','http://localhost/a','http://localhost/?secret=x','file:///tmp'])assert.throws(()=>localOrigin(u));});
+test('readiness retries until genuine success',async()=>{let n=0,pauses=0;assert.equal(await waitReady('http://localhost',{attempts:3,request:async()=>{n++;return {ok:true,json:async()=>({ok:n===3})}},pause:async()=>{pauses++}}),true);assert.equal(n,3);assert.equal(pauses,2)});
+test('readiness fails after bounded retries',async()=>{let n=0;assert.equal(await waitReady('http://localhost',{attempts:2,request:async()=>{n++;throw Error('offline')},pause:async()=>{}}),false);assert.equal(n,2)});

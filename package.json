@@ -1,0 +1,26 @@
+{
+  "name": "h2t-retro-arcade",
+  "version": "5.0.0-rc.58",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test *.test.js",
+    "test:smoke": "node scripts/smoke.mjs",
+    "engine:install": "node scripts/engine-install.mjs",
+    "engine:verify": "node scripts/engine-verify.mjs",
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "test:runtime": "node scripts/runtime-check.mjs",
+    "test:admin": "node scripts/admin-check.mjs",
+    "test:online": "node scripts/online-check.mjs",
+    "test:rom-persistence": "node scripts/rom-persistence-check.mjs",
+    "test:acceptance": "node scripts/acceptance.mjs"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "pg": "8.13.3",
+    "multer": "2.0.2",
+    "ws": "8.18.3"
+  }
+}

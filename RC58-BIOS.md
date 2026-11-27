@@ -1,0 +1,6 @@
+# RC58 – Neo Geo BIOS patch
+Replace the files in the project root (based on RC57). No database migration. Keep .env and Docker volumes.
+
+Admin > Quản lý kho > BIOS server > Arcade > upload neogeo.zip. This is a shared, publicly served BIOS: upload only if authorized to distribute it. Do not import it as a game. New uploads validate archive CRC and the four BIOS entries reported missing by the user's FBNeo build. Existing BIOS uploads are not retroactively validated; reupload to validate. Metal Slug variants named mslug*.zip use a BIOS injection hook based on the supplied EjsAdapter.js, at saveDatabaseLoaded, /fbneo/patched/neogeo.zip, with fbneo-allow-patched-romsets enabled for those games only when BIOS available. This mode can accept patched ROM sets; it does not certify ROM compatibility. Other Arcade games (including Dino) retain RC57 loader. Other systems retain their normal BIOS mechanism. No FBNeo runtime test, no full DAT validator, no core selector, no BIOS binary included. Missing game ROM chips still require a matching ROM set. Node tests 240/240, including simulated filesystem hook and ZIP rejection.
+
+Run docker compose up -d --build, reload browser, upload BIOS, and test mslug.zip. If a previous BIOS was uploaded, reupload it to apply new validation. Stop active games before changing BIOS. Do not delete existing ROMs or database.

@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+backups/
+rom-import/
+engine-data/
+node_modules/
+.git/
+
+engine-data.backup-*/
+.engine-stage-*/
+
+diagnostics/

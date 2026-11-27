@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {summarize,manualGates} from './scripts/acceptance.mjs';
+test('automated pass never certifies untested physical gates',()=>{const r=summarize({runtime:'PASS',online:'PASS'});assert.equal(r.automated,'PASS');assert.equal(r.stable,false);assert.equal(Object.keys(r.manual).length,manualGates.length);assert.ok(Object.values(r.manual).every(x=>x==='NOT_TESTED'));});
+test('failure and blocked checks prevent automatic pass',()=>{assert.equal(summarize({runtime:'FAIL',online:'BLOCKED'}).automated,'FAIL');assert.equal(summarize({runtime:'PASS',online:'BLOCKED'}).automated,'BLOCKED');});

@@ -1,0 +1,10 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {validKey,MAX} from './saves.js';
+test('save keys and slot limits',()=>{const h='a'.repeat(64);for(let i=1;i<=5;i++)assert.ok(validKey(h,i));for(const s of [0,6,'01','1.5','../1'])assert.equal(validKey(h,s),false);assert.equal(validKey('../x',1),false);assert.equal(MAX,8388608)});
+
+import {installSaves} from './saves.js';
+import {createHash} from 'node:crypto';
+test('cloud save routes scope queries to authenticated owner and reject corrupted bytes',async()=>{
+ const routes=new Map(),app={get:(p,...h)=>routes.set('GET '+p,h),put:(p,...h)=>routes.set('PUT '+p,h),delete:(p,...h)=>routes.set('DELETE '+p,h)};const calls=[];let rows=[];const db={query:async(sql,args)=>{calls.push([sql,args]);return {rows}}};const auth=()=>{},raw=()=>{};await installSaves(app,{db,auth,raw,wrap:f=>f});const hash='a'.repeat(64),req={user:{id:7},params:{hash,slot:'2'},headers:{},body:{uid:8}};const res={code:200,set(){return this},type(){return this},status(n){this.code=n;return this},sendStatus(n){this.code=n;return this},json(x){this.value=x;return this},send(x){this.value=x;return this},end(){return this}};
+ const get=routes.get('GET /api/saves/:hash/:slot');assert.equal(get[0],auth);await get.at(-1)(req,res);assert.equal(res.code,404);assert.deepEqual(calls.at(-1)[1],[7,hash,2]);rows=[{data:Buffer.from('state'),checksum:'0'.repeat(64)}];await get.at(-1)(req,res);assert.equal(res.code,409);rows[0].checksum=createHash('sha256').update(rows[0].data).digest('hex');await get.at(-1)(req,res);assert.equal(res.value.toString(),'state');await routes.get('DELETE /api/saves/:hash/:slot').at(-1)(req,res);assert.deepEqual(calls.at(-1)[1],[7,hash,2]);
+ const guard=routes.get('PUT /api/saves/:hash/:slot')[1];assert.equal(routes.get('PUT /api/saves/:hash/:slot')[2],raw);let count=0;guard(req,res,()=>count++);assert.equal(res.code,403);req.headers={'x-h2t-save':'1','sec-fetch-site':'cross-site'};guard(req,res,()=>count++);assert.equal(res.code,403);req.headers['sec-fetch-site']='same-origin';for(let i=0;i<21;i++)guard(req,res,()=>count++);assert.equal(count,20);assert.equal(res.code,429);
+});

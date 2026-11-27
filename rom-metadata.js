@@ -1,0 +1,5 @@
+import {readFileSync} from 'node:fs';
+const key=v=>String(v||'').normalize('NFC').trim().toLowerCase();
+export function createCatalogMatcher(items){const index=new Map();for(const x of items){if(!/\.nes$/i.test(x.fileName)||!Number.isSafeInteger(x.size)||x.size<=0)continue;const k=key(x.fileName)+'\0'+x.size;const list=index.get(k)||[];list.push(x);index.set(k,list)}return (filename,system,bytes)=>{if(system!=='NES')return null;const rows=index.get(key(filename)+'\0'+Number(bytes))||[];if(rows.length!==1)return null;const x=rows[0];return {catalogId:x.id,title:x.title,regions:x.regions||[],thumb:x.thumb||null,match:'filename-size'}}}
+export const matchROMMetadata=createCatalogMatcher(JSON.parse(readFileSync(new URL('./universal-catalog-data.json',import.meta.url),'utf8')));
+export function installROMMetadata(app){app.get('/api/rom-metadata',(req,res)=>{const {filename,system,bytes}=req.query;if(typeof filename!=='string'||filename.length>300||typeof system!=='string'||typeof bytes!=='string'||!/^\d{1,10}$/.test(bytes)||Number(bytes)<=0)return res.sendStatus(400);res.json({match:matchROMMetadata(filename,system,bytes)})})}

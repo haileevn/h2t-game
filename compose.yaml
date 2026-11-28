@@ -8,9 +8,10 @@ services:
       DATABASE_URL: postgresql://retro:${DB_PASSWORD:?set DB_PASSWORD}@db:5432/retro
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
-      NETPLAY_ICE_URLS: ${NETPLAY_ICE_URLS:-}
+      NETPLAY_ICE_URLS: ${NETPLAY_ICE_URLS:-stun:stun.l.google.com:19302,stun:stun.cloudflare.com:3478,turn:staticauth.openrelay.metered.ca:80,turn:staticauth.openrelay.metered.ca:80?transport=tcp,turn:staticauth.openrelay.metered.ca:443,turns:staticauth.openrelay.metered.ca:443?transport=tcp}
       NETPLAY_TURN_USER: ${NETPLAY_TURN_USER:-}
       NETPLAY_TURN_PASSWORD: ${NETPLAY_TURN_PASSWORD:-}
+      NETPLAY_TURN_SECRET: ${NETPLAY_TURN_SECRET:-openrelayprojectsecret}
       REMOTE_PLAY_ENABLED: ${REMOTE_PLAY_ENABLED:-true}
       RELEASE_PROFILE: ${RELEASE_PROFILE:-standard}
       ENGINE_MODE: ${ENGINE_MODE:-auto}
